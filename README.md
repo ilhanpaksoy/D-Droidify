@@ -1,4 +1,8 @@
-# D-Droidify
+END OF LIFE 
+
+Using obtainium is funnier than conflict solving every release. I also kinda dont like obtainium, flutter app.
+
+###### D-Droidify
 
 Fork of [Droid-ify](https://github.com/Iamlooker/Droid-ify)
 
@@ -17,13 +21,6 @@ This fork adds **Dhizuku** silent-install support. Can be installed and tested s
 
 ## Build
 
-Create `keystore.properties` in repo root:
-```
-storeFile=d-droidify.jks
-storePassword=***
-keyAlias=d-droidify
-keyPassword=***
-```
 ```sh
 ./gradlew assembleRelease
 ```
