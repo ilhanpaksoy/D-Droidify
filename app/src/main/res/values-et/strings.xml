@@ -58,8 +58,8 @@
     <string name="home_screen_swiping">Lehel nipsamine</string>
     <string name="home_screen_swiping_DESC">Lehtede vahetamiseks nipsa vasakule või paremale</string>
     <plurals name="hours">
-        <item quantity="one">tund</item>
-        <item quantity="other">tundi</item>
+        <item quantity="one">%d tund</item>
+        <item quantity="other">%d tundi</item>
     </plurals>
     <string name="connection_error_DESC">Serveriga ei õnnestunud ühendust luua</string>
     <string name="http_proxy">HTTP puhverserver</string>
@@ -70,8 +70,8 @@
     <string name="action_failed">Toiming nurjus</string>
     <string name="all_applications_up_to_date">Kõik rakendused on ajakohased</string>
     <plurals name="days">
-        <item quantity="one">päev</item>
-        <item quantity="other">päeva</item>
+        <item quantity="one">%d päev</item>
+        <item quantity="other">%d päeva</item>
     </plurals>
     <string name="application_not_found">Seda rakendust ei leitud</string>
     <string name="error_shizuku_not_granted_DESC">Shizuku/Sui teenusele pole luba antud</string>
@@ -91,9 +91,8 @@
     <string name="incompatible_platforms_DESC_FORMAT">Sinu %1$s platvormi ei toetata. Toetatud platvormid: %2$s</string>
     <string name="ignore_all_updates">Eira uusi versioone</string>
     <string name="ignore_this_update">Eira seda versiooni</string>
-    <string name="http_error_DESC">Vigane serveri vastus</string>
+    <string name="http_error_DESC">Vigane serveri vastus: %s</string>
     <string name="incompatible_signature_DESC">See versioon on allkirjastatud erineva sertifikaadiga kui seadmesse paigaldatu</string>
-    <string name="uninstalled_application">Eemaldatud</string>
     <string name="integrity_check_error_DESC">Terviklikkust ei saanud kontrollida</string>
     <string name="invalid_address">Vigane aadress</string>
     <string name="invalid_metadata_error_DESC">Vigased metaandmed</string>
@@ -208,8 +207,9 @@
     <string name="shizuku_not_alive">Shizuku/Sui ei tööta</string>
     <string name="shizuku_not_installed">Shizuku/Sui pole paigaldatud</string>
     <string name="installed">Paigaldatud</string>
+    <string name="installed_FORMAT">%s paigaldatud</string>
     <string name="installing">Paigaldamine</string>
-    <string name="installation_failed">Paigaldamine nurjus</string>
+    <string name="installing_FORMAT">%s paigaldamine…</string>
     <string name="ignore_signature_summary">Eira rakenduse paigaldamisel allkirja kontrolli</string>
     <string name="update">Uuendus</string>
     <string name="upstream_source_code_is_not_free">Algne lähtekood ei ole vaba</string>
@@ -238,8 +238,6 @@
     <string name="legacyInstallerComponent">Pärand paigaldajakomponent</string>
     <string name="shizuku_legacy_installer">Shizuku/Sui pärandpaigaldaja</string>
     <string name="label_sdk_version">Mõeldud: Android %1$s | Miinimum: Android %2$s</string>
-    <string name="delete_apk_on_install">Kustuta APK installimisel</string>
-    <string name="delete_apk_on_install_summary">Kustuta APK failid pärast edukat paigaldamist</string>
     <string name="requires_authentication">Nõuab autentimist?</string>
     <string name="repository_not_synced_or_enabled">Hoidla pole lubatud või sünkitud</string>
     <string name="action_sync_repo">Sünkrooni</string>
@@ -274,4 +272,6 @@
     <string name="custom_button_icon">Ikoon</string>
     <string name="custom_button_templates">Mallid</string>
     <string name="custom_button_delete_confirmation">Kas kustutada nupp \"%1$s\"?</string>
+    <string name="delete_apk_on_install">Kustuta APK installimisel</string>
+    <string name="delete_apk_on_install_summary">Kustuta APK failid pärast edukat paigaldamist</string>
 </resources>

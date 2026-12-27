@@ -20,7 +20,7 @@
     <string name="credits">Kredit</string>
     <string name="dark">Poék</string>
     <plurals name="days">
-        <item quantity="other">poé</item>
+        <item quantity="other">%d poé</item>
     </plurals>
     <string name="enable_repo">Aktipkeun repositori</string>
     <string name="fingerprint">Sidik</string>
@@ -29,7 +29,7 @@
     <string name="has_tethered_network">Depéndensi kana layanan jaringan tangtu</string>
     <string name="home_screen_swiping_DESC">Gésér kénca atawa katuhu jang mindahkeun kaca</string>
     <plurals name="hours">
-        <item quantity="other">jam</item>
+        <item quantity="other">%d jam</item>
     </plurals>
     <string name="ignore_all_updates">Abaikeun vérsi anyar</string>
     <string name="incompatible_api_DESC_FORMAT">%1$s anjeun (Vérsi API %2$d) teu dirojong. %3$s</string>
@@ -38,7 +38,7 @@
     <string name="incompatible_with_FORMAT">Teu cocok jeung %s</string>
     <string name="install">Pasang</string>
     <string name="installing">Masangkeun</string>
-    <string name="uninstalled_application">Kahapus</string>
+    <string name="installing_FORMAT">Masangkeun %s…</string>
     <string name="uninstalled_application_DESC">%s geus dihapus</string>
     <string name="invalid_fingerprint_format">Format sidik teu valid</string>
     <string name="io_error_DESC">Teu bisa ngalakukeun aksi tangtu</string>
@@ -128,12 +128,11 @@
     <string name="has_non_free_dependencies">Depéndensi ti apl bayar nu lain</string>
     <string name="has_non_free_components">Aya komponén teu gratis</string>
     <string name="home_screen_swiping">Kaca gésér</string>
-    <string name="http_error_DESC">Tanggepan server teu valid</string>
+    <string name="http_error_DESC">Tanggepan server teu valid: %s</string>
     <string name="incompatible_api_min_DESC_FORMAT">Minimal vérsi API nyaéta %d</string>
     <string name="socket_error_DESC">Server gagal nyadiaan pakét anyar</string>
     <string name="connection_error_DESC">Gagal nyambung kana server</string>
     <string name="installer">Pamasang</string>
-    <string name="installation_failed">Gagal masangkeun</string>
     <string name="http_proxy">HTTP proxy</string>
     <string name="incompatible_api_max_DESC_FORMAT">Maksimal vérsi API nyaéta %d</string>
     <string name="ignore_this_update">Abaikeun vérsi ieu</string>
@@ -150,6 +149,7 @@
     <string name="legacy_installer">Pamasang warisan</string>
     <string name="shizuku_not_installed">Shizuku/Sui teu dipasang</string>
     <string name="installed">Kapasang</string>
+    <string name="installed_FORMAT">%s geus kapasang</string>
     <string name="installation_failed_DESC">Gagal masang %s</string>
     <string name="integrity_check_error_DESC">Teu bisa ngecék integritas</string>
     <string name="invalid_address">Alamat teu valid</string>

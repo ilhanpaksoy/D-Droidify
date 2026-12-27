@@ -3,7 +3,9 @@ package com.looker.droidify.data.local.model
 import com.looker.droidify.sync.JsonParser
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.decodeFromStream
+import kotlinx.serialization.json.okio.decodeFromBufferedSource
+import okio.buffer
+import okio.source
 import java.io.InputStream
 import java.util.*
 import kotlin.time.ExperimentalTime
@@ -32,9 +34,9 @@ class DownloadStatsData(val stats: Map<String, Long>) {
     companion object {
         @OptIn(ExperimentalSerializationApi::class)
         fun fromStream(inst: InputStream) =
-            DownloadStatsData(JsonParser.decodeFromStream<Map<String, Long>>(inst))
+            DownloadStatsData(JsonParser.decodeFromBufferedSource<Map<String, Long>>(inst.source().buffer()))
 
-        @OptIn(ExperimentalTime::class)
+        @Suppress("DEPRECATION")
         fun String.toEpochMillis(): Long {
             val parts = split("-")
             val year = parts[0].toInt() - 1900

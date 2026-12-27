@@ -31,12 +31,13 @@
     <string name="fingerprint">Prstni odtis</string>
     <string name="has_advertising">Vsebuje oglaševanje</string>
     <string name="has_security_vulnerabilities">Vsebuje varnostne ranljivosti</string>
-    <string name="http_error_DESC">Neveljaven odgovor strežnika.</string>
+    <string name="http_error_DESC">Neveljaven odgovor strežnika: %s</string>
     <string name="http_proxy">HTTP proksi</string>
     <string name="incompatible_api_max_DESC_FORMAT">Največja različica API-ja je %d.</string>
     <string name="incompatible_features_DESC">Manjkajoče funkcije.</string>
     <string name="incompatible_platforms_DESC_FORMAT">Vaša platforma %1$s ni podprta. Podprte platforme: %2$s.</string>
     <string name="installed">Nameščeno</string>
+    <string name="installed_FORMAT">Nameščeno %s</string>
     <string name="incompatible_versions_summary">Oglejte si različice aplikacij, ki niso združljive z napravo</string>
     <string name="install_types">Vrste namestitve</string>
     <string name="install">Namesti</string>
@@ -166,16 +167,16 @@
     <string name="show_less">Pokaži manj</string>
     <string name="update_all">Posodobi vse</string>
     <plurals name="days">
-        <item quantity="one">Dan</item>
-        <item quantity="two">Dneva</item>
-        <item quantity="few">Dni</item>
-        <item quantity="other">Dni</item>
+        <item quantity="one">%d Dan</item>
+        <item quantity="two">%d Dneva</item>
+        <item quantity="few">%d Dni</item>
+        <item quantity="other">%d Dni</item>
     </plurals>
     <plurals name="hours">
-        <item quantity="one">Ura</item>
-        <item quantity="two">Uri</item>
-        <item quantity="few">Ure</item>
-        <item quantity="other">Ur</item>
+        <item quantity="one">%d Ura</item>
+        <item quantity="two">%d Uri</item>
+        <item quantity="few">%d Ure</item>
+        <item quantity="other">%d Ur</item>
     </plurals>
     <string name="only_on_wifi_with_charging">Samo med polnjenjem in aktiviranim Wi-Fi-jem</string>
     <string name="installer">Namestitveni program</string>
@@ -193,6 +194,7 @@
     <string name="enable_repo">Aktiviraj skladišče</string>
     <string name="force_clean_up_DESC">Odstrani podvojene datoteke</string>
     <string name="installing">Nameščanje</string>
+    <string name="installing_FORMAT">Nameščanje %s …</string>
     <string name="waiting_to_start_installation">Čakanje na začetek namestitve …</string>
     <string name="auto_update">Samodejno posodobite aplikacije</string>
     <string name="auto_update_apps">Poskusite samodejno namestiti posodobitve</string>

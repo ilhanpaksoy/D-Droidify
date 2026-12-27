@@ -5,14 +5,14 @@ import android.util.Log
 import com.looker.droidify.data.model.Repo
 import com.looker.droidify.network.Downloader
 import com.looker.droidify.network.percentBy
-import com.looker.droidify.network.validation.invalid
 import com.looker.droidify.sync.JsonParser
 import com.looker.droidify.sync.SyncState
 import com.looker.droidify.sync.Syncable
-import com.looker.droidify.sync.common.ENTRY_V2_NAME
-import com.looker.droidify.sync.common.INDEX_V2_NAME
-import com.looker.droidify.sync.common.downloadIndex
+import com.looker.droidify.sync.common.download
 import com.looker.droidify.sync.toJarScope
+import com.looker.droidify.sync.v1.Diff
+import com.looker.droidify.sync.v1.Entry as EntryType
+import com.looker.droidify.sync.v1.V2
 import com.looker.droidify.sync.v2.model.Entry
 import com.looker.droidify.sync.v2.model.IndexV2
 import com.looker.droidify.sync.v2.model.IndexV2Merger
@@ -32,16 +32,11 @@ class EntrySyncable(
         block: (SyncState) -> Unit,
     ) = withContext(dispatcher) {
         try {
-            val jar = downloader.downloadIndex(
-                context = context,
-                repo = repo,
-                url = repo.address.removeSuffix("/") + "/$ENTRY_V2_NAME",
-                fileName = ENTRY_V2_NAME,
-                onProgress = { bytes, total ->
-                    val percent = (bytes percentBy total)
-                    block(SyncState.IndexDownload.Progress(repo.id, percent))
-                },
-            )
+            val jar = Cache.getIndexFile(context, "repo_${repo.id}_${EntryType.fileName}")
+            downloader.download(jar, repo, EntryType) { bytes, total ->
+                val percent = (bytes percentBy total)
+                block(SyncState.IndexDownload.Progress(repo.id, percent))
+            }
             if (jar.length() == 0L) {
                 block(
                     SyncState.IndexDownload.Failure(
@@ -57,10 +52,10 @@ class EntrySyncable(
                 with(jar.toJarScope<Entry>()) {
                     val output = json()
                     val jarFingerprint = fingerprint
-                        ?: invalid("Jar entry does not contain a fingerprint")
+                        ?: error("Jar entry does not contain a fingerprint")
 
                     if (repo.fingerprint != null && !repo.fingerprint.assert(jarFingerprint)) {
-                        invalid("Expected fingerprint: ${repo.fingerprint}, Actual fingerprint: $jarFingerprint")
+                        error("Expected fingerprint: ${repo.fingerprint}, Actual fingerprint: $jarFingerprint")
                     }
 
                     (repo.fingerprint ?: jarFingerprint) to output
@@ -77,20 +72,16 @@ class EntrySyncable(
                 block(SyncState.JsonParsing.Success(repo.id, fingerprint, null))
                 return@withContext
             }
-            val indexPath = repo.address.removeSuffix("/") + diffRef.name
-            val indexFile = Cache.getIndexFile(context, "repo_${repo.id}_$INDEX_V2_NAME")
+            val indexFile = Cache.getIndexFile(context, "repo_${repo.id}_${V2.fileName}")
             val indexV2 = if (diffRef != entry.index && indexFile.exists()) {
-                val diffFile = downloader.downloadIndex(
-                    context = context,
-                    repo = repo,
-                    url = indexPath,
-                    fileName = "diff_${repo.versionInfo?.timestamp}.json",
-                    diff = true,
-                    onProgress = { bytes, total ->
-                        val percent = (bytes percentBy total)
-                        block(SyncState.IndexDownload.Progress(repo.id, percent))
-                    },
+                val diffFile = Cache.getIndexFile(
+                    context,
+                    "repo_${repo.id}_diff_${repo.versionInfo?.timestamp}.json",
                 )
+                downloader.download(diffFile, repo, Diff(diffRef.name)) { bytes, total ->
+                    val percent = (bytes percentBy total)
+                    block(SyncState.IndexDownload.Progress(repo.id, percent))
+                }
                 try {
                     indexFile
                         .takeIf { it.exists() && it.length() > 0 }
@@ -114,18 +105,12 @@ class EntrySyncable(
                     return@withContext
                 }
             } else {
-                val newIndexFile = downloader.downloadIndex(
-                    context = context,
-                    repo = repo,
-                    url = indexPath,
-                    fileName = INDEX_V2_NAME,
-                    onProgress = { bytes, total ->
-                        val percent = (bytes percentBy total)
-                        block(SyncState.IndexDownload.Progress(repo.id, percent))
-                    },
-                )
+                downloader.download(indexFile, repo, V2) { bytes, total ->
+                    val percent = (bytes percentBy total)
+                    block(SyncState.IndexDownload.Progress(repo.id, percent))
+                }
                 try {
-                    JsonParser.decodeFromString<IndexV2>(newIndexFile.readBytes().decodeToString())
+                    JsonParser.decodeFromString<IndexV2>(indexFile.readBytes().decodeToString())
                 } catch (t: Throwable) {
                     block(SyncState.JsonParsing.Failure(repo.id, t))
                     return@withContext

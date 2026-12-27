@@ -32,6 +32,7 @@
     <string name="incompatible_versions_summary">Hiển thị các phiên bản ứng dụng không tương thích với thiết bị</string>
     <string name="install">Cài đặt</string>
     <string name="installed">Đã cài đặt</string>
+    <string name="installed_FORMAT">Đã cài đặt %s</string>
     <string name="merging_FORMAT">Đang gộp %s</string>
     <string name="name">Tên</string>
     <string name="never">Không bao giờ</string>
@@ -97,7 +98,7 @@
     <string name="downloading_FORMAT">Đang tải về %s…</string>
     <string name="has_security_vulnerabilities">Có lỗ hổng bảo mật</string>
     <string name="downloaded_FORMAT">Đã tải về %s</string>
-    <string name="http_error_DESC">Máy chủ không phản hồi</string>
+    <string name="http_error_DESC">Máy chủ không phản hồi: %s</string>
     <string name="ignore_this_update">Bỏ qua phiên bản này</string>
     <string name="incompatible_api_max_DESC_FORMAT">Phiên vản API tối đa là %d</string>
     <string name="incompatible_features_DESC">Tính năng bị thiếu</string>
@@ -164,10 +165,10 @@
     <string name="all_applications">Tất cả ứng dụng</string>
     <string name="cleanup_title">Khoảng thời gian dọn dẹp APK</string>
     <plurals name="days">
-        <item quantity="other">Ngày</item>
+        <item quantity="other">%d Ngày</item>
     </plurals>
     <plurals name="hours">
-        <item quantity="other">Giờ</item>
+        <item quantity="other">%d Giờ</item>
     </plurals>
     <string name="installer">Trình cài đặt</string>
     <string name="legacy_installer">Trình cài đặt cũ</string>
@@ -181,6 +182,7 @@
     <string name="auto_update">Tự động cập nhật ứng dụng</string>
     <string name="auto_update_apps">Cài đặt các bản cập nhật tự động</string>
     <string name="installing">Đang cài đặt</string>
+    <string name="installing_FORMAT">Đang cài đặt %s…</string>
     <string name="waiting_to_start_installation">Đang đợi để bắt đầu cài đặt…</string>
     <string name="favourites">Yêu thích</string>
     <string name="force_clean_up">Buộc dọn dẹp</string>
@@ -212,8 +214,6 @@
     <string name="require_background_access">Tắt tối ưu pin</string>
     <string name="require_background_access_DESC">Cần tắt tối ưu pin để chạy đồng bộ hóa nền đúng cách</string>
     <string name="installation_failed_DESC">Không cài đặt được %s</string>
-    <string name="uninstalled_application">Đã gỡ cài đặt</string>
-    <string name="installation_failed">Cài đặt thất bại</string>
     <string name="ignore_signature">Bỏ qua chữ ký</string>
     <string name="uninstalled_application_DESC">%s đã được gỡ cài đặt</string>
     <string name="ignore_signature_summary">Bỏ qua xác minh chữ ký khi cài đặt app</string>

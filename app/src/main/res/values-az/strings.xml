@@ -27,8 +27,8 @@
     <string name="credits">Qatqı Edənlər</string>
     <string name="dark">Tünd</string>
     <plurals name="days">
-        <item quantity="one">Gün</item>
-        <item quantity="other">Günlər</item>
+        <item quantity="one">%d Gün</item>
+        <item quantity="other">%d Günlər</item>
     </plurals>
     <string name="delete">Sil</string>
     <string name="delete_repository_DESC">Repozitoriya silinsinmi?</string>
@@ -62,7 +62,9 @@
     <string name="session_installer">Hesab Quraşdırıcısı</string>
     <string name="shizuku_installer">Shizuku Quraşdırıcısı</string>
     <string name="installed">Quraşdırılıb</string>
+    <string name="installed_FORMAT">%s quraşdırıldı</string>
     <string name="installing">Quraşdırılır</string>
+    <string name="installing_FORMAT">%s quraşdırılır…</string>
     <string name="integrity_check_error_DESC">Bütünlük yoxlanılmadı</string>
     <string name="invalid_address">Uyğunsuz ünvan</string>
     <string name="invalid_metadata_error_DESC">Uyğunsuz metadata</string>
@@ -111,10 +113,10 @@
     <string name="favourites">Favoritlər</string>
     <string name="file_format_error_DESC">Uyğunsuz fayl formatı</string>
     <plurals name="hours">
-        <item quantity="one">Saat</item>
-        <item quantity="other">Saatlar</item>
+        <item quantity="one">%d Saat</item>
+        <item quantity="other">%d Saatlar</item>
     </plurals>
-    <string name="http_error_DESC">Uyğunsuz server cavabı</string>
+    <string name="http_error_DESC">Uyğunsuz server cavabı: %s</string>
     <string name="incompatible_api_max_DESC_FORMAT">Maksimum API versiyası %d-dır</string>
     <string name="incompatible_platforms_DESC_FORMAT">Sizin %1$s cihazınız dəstəklənməməkdədir. Dəstəklənən cihazlar: %2$s.</string>
     <string name="install">Quraşdır</string>
@@ -220,9 +222,7 @@
     <string name="shizuku_legacy_installer">köhnə Shizuku quraşdırıcısı</string>
     <string name="shizuku_not_alive">Shizuku çalışmır</string>
     <string name="shizuku_not_installed">Shizuku quraşdırılmayıb</string>
-    <string name="installation_failed">Quraşdırılma uğursuz oldu</string>
     <string name="installation_failed_DESC">%s-ı quraşdırmaq uğursuz oldu</string>
-    <string name="uninstalled_application">Silinmiş</string>
     <string name="uninstalled_application_DESC">%s silindi</string>
     <string name="open_shizuku">Şizuku applikasiyasını aç</string>
     <string name="proxy_port_error_not_int">Proksi port yalnız tam ədəd ola bilər</string>

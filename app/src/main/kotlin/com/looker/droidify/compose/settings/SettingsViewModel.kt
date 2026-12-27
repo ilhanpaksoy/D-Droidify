@@ -78,7 +78,7 @@ class SettingsViewModel @Inject constructor(
 
     fun setLanguage(language: String) {
         viewModelScope.launch {
-            val appLocale = LocaleListCompat.create(language.toLocale())
+            val appLocale = LocaleListCompat.create(Locale.forLanguageTag(language))
             AppCompatDelegate.setApplicationLocales(appLocale)
             settingsRepository.setLanguage(language)
         }
@@ -156,10 +156,6 @@ class SettingsViewModel @Inject constructor(
                 InstallerType.SHIZUKU -> handleShizukuInstaller(context, installerType)
                 InstallerType.DHIZUKU -> handleDhizukuInstaller(context, installerType)
                 InstallerType.ROOT -> handleRootInstaller(installerType)
-                InstallerType.LEGACY -> {
-                    settingsRepository.setDeleteApkOnInstall(false)
-                    settingsRepository.setInstallerType(installerType)
-                }
                 else -> settingsRepository.setInstallerType(installerType)
             }
         }
@@ -273,7 +269,8 @@ class SettingsViewModel @Inject constructor(
 
     fun importSettings(uri: Uri) {
         viewModelScope.launch {
-            settingsRepository.import(uri)
+            runCatching { settingsRepository.import(uri) }
+                .onFailure { showSnackbar(R.string.file_format_error_DESC) }
         }
     }
 
@@ -286,8 +283,9 @@ class SettingsViewModel @Inject constructor(
 
     fun importRepos(uri: Uri) {
         viewModelScope.launch {
-            val repos = repositoryExporter.import(uri)
-            Database.RepositoryAdapter.importRepos(repos)
+            runCatching { repositoryExporter.import(uri) }
+                .onSuccess { Database.RepositoryAdapter.importRepos(it) }
+                .onFailure { showSnackbar(R.string.file_format_error_DESC) }
         }
     }
 
@@ -346,10 +344,4 @@ class SettingsViewModel @Inject constructor(
             .toList()
             .updateAsMutable { add(0, "system") }
     }
-}
-
-private fun String.toLocale(): Locale = when {
-    contains("-r") -> Locale(substring(0, 2), substring(4))
-    contains("_") -> Locale(substring(0, 2), substring(3))
-    else -> Locale(this)
 }

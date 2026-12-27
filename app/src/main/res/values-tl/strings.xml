@@ -22,6 +22,7 @@
     <string name="session_installer">Taga-install ng Session</string>
     <string name="root_installer">Root Installer</string>
     <string name="installed">Naka-install</string>
+    <string name="installed_FORMAT">Na-install ang %s</string>
     <string name="integrity_check_error_DESC">Hindi masuri ang integridad.</string>
     <string name="invalid_address">Di-wastong address</string>
     <string name="invalid_fingerprint_format">Di-wastong format ng fingerprint</string>
@@ -37,8 +38,8 @@
     <string name="force_clean_up_DESC">Nililinis ang mga redundant na file</string>
     <string name="incompatible_older_DESC">Mas luma ang bersyong ito kaysa sa naka-install sa iyong device. I-uninstall muna yan.</string>
     <plurals name="days">
-        <item quantity="one">Araw</item>
-        <item quantity="other">Mga araw</item>
+        <item quantity="one">%d Araw</item>
+        <item quantity="other">%d Mga araw</item>
     </plurals>
     <string name="install">I-install</string>
     <string name="invalid_username_format">Di-wastong format ng username</string>
@@ -80,8 +81,8 @@
     <string name="fingerprint">Fingerprint</string>
     <string name="has_advertising">May advertising</string>
     <plurals name="hours">
-        <item quantity="one">Oras</item>
-        <item quantity="other">Oras</item>
+        <item quantity="one">%d Oras</item>
+        <item quantity="other">%d Oras</item>
     </plurals>
     <string name="enable_repo">Paganahin ang repositoryo</string>
     <string name="incompatible_signature_DESC">Ang bersyon na ito ay nilagdaan gamit ang isang certificate na iba kaysa sa naka-install sa iyong device. I-uninstall muna yan.</string>
@@ -97,12 +98,13 @@
     <string name="bug_tracker">Bug tracker</string>
     <string name="cancel">Kanselahin</string>
     <string name="invalid_permissions_error_DESC">Mga di-wastong pahintulot.</string>
-    <string name="http_error_DESC">Di-wastong tugon ng server.</string>
+    <string name="http_error_DESC">Di-wastong tugon ng server: %s</string>
     <string name="incompatible_platforms_DESC_FORMAT">Ang iyong %1$s platform ay hindi suportado. Mga sinusuportahang platform: %2$s.</string>
     <string name="ignore_all_updates">Huwag pansinin ang lahat ng mga bagong bersyon</string>
     <string name="incompatible_with_FORMAT">Hindi tugma sa %s</string>
     <string name="installer">installer</string>
     <string name="installing">Pag-install</string>
+    <string name="installing_FORMAT">Ini-install ang %s…</string>
     <string name="legacy_installer">Legacy na Installer</string>
     <string name="shizuku_installer">Shizuku Installer</string>
     <string name="light">Liwanag</string>

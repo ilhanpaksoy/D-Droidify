@@ -23,7 +23,6 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.looker.droidify.BuildConfig
 import com.looker.droidify.R
 import com.looker.droidify.compose.components.BackButton
 import com.looker.droidify.compose.settings.SettingsViewModel.Companion.cleanUpIntervals
@@ -41,13 +40,16 @@ import com.looker.droidify.datastore.model.LegacyInstallerComponent
 import com.looker.droidify.datastore.model.ProxyType
 import com.looker.droidify.datastore.model.Theme
 import com.looker.droidify.utility.common.SdkCheck
+import com.looker.droidify.utility.common.extension.getPackageInfoCompat
 import com.looker.droidify.utility.common.extension.openLink
 import com.looker.droidify.utility.common.isIgnoreBatteryEnabled
 import com.looker.droidify.utility.common.requestBatteryFreedom
 import java.util.*
 import kotlin.time.Duration
 
-private const val BACKUP_MIME_TYPE = "application/json"
+private const val EXPORT_MIME_TYPE = "application/json"
+private const val IMPORT_MIME_TYPE = "*/*"
+
 private const val SETTINGS_BACKUP_NAME = "droidify_settings"
 private const val REPO_BACKUP_NAME = "droidify_repos"
 private const val CUSTOM_BUTTONS_BACKUP_NAME = "custom_buttons"
@@ -73,7 +75,7 @@ fun SettingsScreen(
     }
 
     val exportSettingsLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.CreateDocument(BACKUP_MIME_TYPE),
+        contract = ActivityResultContracts.CreateDocument(EXPORT_MIME_TYPE),
     ) { uri -> uri?.let { viewModel.exportSettings(it) } }
 
     val importSettingsLauncher = rememberLauncherForActivityResult(
@@ -87,7 +89,7 @@ fun SettingsScreen(
     }
 
     val exportReposLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.CreateDocument(BACKUP_MIME_TYPE),
+        contract = ActivityResultContracts.CreateDocument(EXPORT_MIME_TYPE),
     ) { uri -> uri?.let { viewModel.exportRepos(it) } }
 
     val importReposLauncher = rememberLauncherForActivityResult(
@@ -101,7 +103,7 @@ fun SettingsScreen(
     }
 
     val exportCustomButtonsLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.CreateDocument(BACKUP_MIME_TYPE),
+        contract = ActivityResultContracts.CreateDocument(EXPORT_MIME_TYPE),
     ) { uri -> uri?.let { viewModel.exportCustomButtons(it) } }
 
     val importCustomButtonsLauncher = rememberLauncherForActivityResult(
@@ -286,15 +288,13 @@ fun SettingsScreen(
                 }
             }
 
-            if (settings.installerType != InstallerType.LEGACY) {
-                item {
-                    SwitchSettingItem(
-                        title = stringResource(R.string.delete_apk_on_install),
-                        description = stringResource(R.string.delete_apk_on_install_summary),
-                        checked = settings.deleteApkOnInstall,
-                        onCheckedChange = viewModel::setDeleteApkOnInstall,
-                    )
-                }
+            item {
+                SwitchSettingItem(
+                    title = stringResource(R.string.delete_apk_on_install),
+                    description = stringResource(R.string.delete_apk_on_install_summary),
+                    checked = settings.deleteApkOnInstall,
+                    onCheckedChange = viewModel::setDeleteApkOnInstall,
+                )
             }
 
             item { SettingHeader(title = stringResource(R.string.proxy)) }
@@ -330,7 +330,7 @@ fun SettingsScreen(
                 ActionSettingItem(
                     title = stringResource(R.string.import_settings_title),
                     description = stringResource(R.string.import_settings_DESC),
-                    onClick = { importSettingsLauncher.launch(arrayOf(BACKUP_MIME_TYPE)) },
+                    onClick = { importSettingsLauncher.launch(arrayOf(IMPORT_MIME_TYPE)) },
                 )
             }
 
@@ -346,7 +346,7 @@ fun SettingsScreen(
                 ActionSettingItem(
                     title = stringResource(R.string.import_repos_title),
                     description = stringResource(R.string.import_repos_DESC),
-                    onClick = { importReposLauncher.launch(arrayOf(BACKUP_MIME_TYPE)) },
+                    onClick = { importReposLauncher.launch(arrayOf(IMPORT_MIME_TYPE)) },
                 )
             }
 
@@ -367,7 +367,7 @@ fun SettingsScreen(
                     onUpdateButton = viewModel::updateCustomButton,
                     onRemoveButton = viewModel::removeCustomButton,
                     onExport = { exportCustomButtonsLauncher.launch(CUSTOM_BUTTONS_BACKUP_NAME) },
-                    onImport = { importCustomButtonsLauncher.launch(arrayOf(BACKUP_MIME_TYPE)) },
+                    onImport = { importCustomButtonsLauncher.launch(arrayOf(IMPORT_MIME_TYPE)) },
                 )
             }
 
@@ -382,9 +382,14 @@ fun SettingsScreen(
             }
 
             item {
+                val currentVersion = remember {
+                    context.packageManager
+                        .getPackageInfoCompat(context.packageName)!!
+                        .versionName!!
+                }
                 ActionSettingItem(
                     title = DROID_IFY_TITLE,
-                    description = BuildConfig.VERSION_NAME,
+                    description = currentVersion,
                     onClick = { context.openLink(DROID_IFY_URL) },
                 )
             }
@@ -543,11 +548,11 @@ private fun ProxyTypeSetting(
 private fun Duration.toDisplayString(): String {
     if (this == Duration.INFINITE) return stringResource(R.string.never)
     val hours = inWholeHours.toInt()
-    val days = inWholeDays.toInt()
     return if (hours >= 24) {
-        "$days " + pluralStringResource(R.plurals.days, days)
+        val days = inWholeDays.toInt()
+        pluralStringResource(R.plurals.days, days, days)
     } else {
-        "$hours " + pluralStringResource(R.plurals.hours, hours)
+        pluralStringResource(R.plurals.hours, hours, hours)
     }
 }
 

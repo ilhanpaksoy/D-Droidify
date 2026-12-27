@@ -25,6 +25,13 @@ val PackageInfo.singleSignature: Signature?
 
 fun Signature.calculateHash() = sha256(toByteArray()).hex()
 
+val PackageInfo.signerHistory: List<Signature>
+    get() = if (SdkCheck.isPie) {
+        signingInfo?.signingCertificateHistory?.toList().orEmpty()
+    } else {
+        listOfNotNull(singleSignature)
+    }
+
 @Suppress("DEPRECATION")
 val PackageInfo.versionCodeCompat: Long
     get() = if (SdkCheck.isPie) longVersionCode else versionCode.toLong()
@@ -85,6 +92,9 @@ private val signaturesFlagCompat: Int
         }
         ) or PackageManager.GET_SIGNATURES
 
+/**
+ * Null [packageName] is not found
+ */
 fun PackageManager.getPackageInfoCompat(
     packageName: String,
     signatureFlag: Int = signaturesFlagCompat,

@@ -24,8 +24,8 @@
     <string name="credits">ಕ್ರೆಡಿಟ್‌ಗಳು</string>
     <string name="dark">ಕತ್ತಲು</string>
     <plurals name="days">
-        <item quantity="one">ದಿನ</item>
-        <item quantity="other">ದಿನಗಳು</item>
+        <item quantity="one">%d ದಿನ</item>
+        <item quantity="other">%d ದಿನಗಳು</item>
     </plurals>
     <string name="delete">ಅಳಿಸಿ</string>
     <string name="delete_repository_DESC">ರೆಪೊಸಿಟರಿಯನ್ನು ಅಳಿಸುವುದೇ\?</string>
@@ -39,10 +39,10 @@
     <string name="has_advertising">ಜಾಹೀರಾತು ಹೊಂದಿದೆ</string>
     <string name="has_security_vulnerabilities">ಭದ್ರತಾ ದೋಷಗಳನ್ನು ಹೊಂದಿದೆ</string>
     <plurals name="hours">
-        <item quantity="one">ಘಂಟೆ</item>
-        <item quantity="other">ಘಂಟೆಗಳು</item>
+        <item quantity="one">%d ಘಂಟೆ</item>
+        <item quantity="other">%d ಘಂಟೆಗಳು</item>
     </plurals>
-    <string name="http_error_DESC">ಅಮಾನ್ಯ ಸರ್ವರ್ ಪ್ರತಿಕ್ರಿಯೆ.</string>
+    <string name="http_error_DESC">ಅಮಾನ್ಯ ಸರ್ವರ್ ಪ್ರತಿಕ್ರಿಯೆ: %s</string>
     <string name="http_proxy">HTTP ಪ್ರಾಕ್ಸಿ</string>
     <string name="incompatible_api_max_DESC_FORMAT">ಗರಿಷ್ಠ API ಆವೃತ್ತಿಯು %d ಆಗಿದೆ.</string>
     <string name="incompatible_api_min_DESC_FORMAT">ಕನಿಷ್ಠ API ಆವೃತ್ತಿಯು %d ಆಗಿದೆ.</string>
@@ -57,6 +57,7 @@
     <string name="session_installer">ಸೆಷನ್ ಸ್ಥಾಪಕ</string>
     <string name="root_installer">ರೂಟ್ ಸ್ಥಾಪಕ</string>
     <string name="installed">ಸ್ಥಾಪಿಸಲಾಗಿದೆ</string>
+    <string name="installed_FORMAT">%s ಅನ್ನು ಸ್ಥಾಪಿಸಲಾಗಿದೆ</string>
     <string name="integrity_check_error_DESC">ಸಮಗ್ರತೆಯನ್ನು ಪರಿಶೀಲಿಸಲಾಗಲಿಲ್ಲ.</string>
     <string name="invalid_address">ಅಮಾನ್ಯವಾದ ವಿಳಾಸ</string>
     <string name="invalid_metadata_error_DESC">ಅಮಾನ್ಯ ಮೆಟಾಡೇಟಾ.</string>
@@ -182,6 +183,7 @@
     <string name="auto_update">ಅಪ್ಲಿಕೇಶನ್‌ಗಳನ್ನು ಸ್ವಯಂಚಾಲಿತವಾಗಿ ನವೀಕರಿಸಿ</string>
     <string name="auto_update_apps">ನವೀಕರಣಗಳನ್ನು ಸ್ವಯಂಚಾಲಿತವಾಗಿ ಸ್ಥಾಪಿಸಲು ಪ್ರಯತ್ನಿಸಿ</string>
     <string name="installing">ಸ್ಥಾಪಿಸಲಾಗುತ್ತಿದೆ</string>
+    <string name="installing_FORMAT">%s ಸ್ಥಾಪಿಸಲಾಗುತ್ತಿದೆ…</string>
     <string name="waiting_to_start_installation">ಅನುಸ್ಥಾಪನೆಯನ್ನು ಪ್ರಾರಂಭಿಸಲು ನಿರೀಕ್ಷಿಸಲಾಗುತ್ತಿದೆ…</string>
     <string name="favourites">ಮೆಚ್ಚಿನವುಗಳು</string>
     <string name="enable_repo">ರೆಪೊಸಿಟರಿಯನ್ನು ಸಕ್ರಿಯಗೊಳಿಸಿ</string>

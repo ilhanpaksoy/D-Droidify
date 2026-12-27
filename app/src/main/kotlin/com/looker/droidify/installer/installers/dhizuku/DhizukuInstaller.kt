@@ -137,6 +137,7 @@ class DhizukuInstaller(private val context: Context) : Installer {
                             }
                         }
                     }
+                    intent.putExtra(SessionInstallerReceiver.EXTRA_APP_NAME, installItem.appName)
                     val pendingIntent = PendingIntent.getBroadcast(context, sessionId, intent, flags)
                     Log.d(TAG, "commit sessionId=$sessionId intentSender=$pendingIntent contActive=${cont.isActive}")
                     if (cont.isActive) {

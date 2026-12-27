@@ -3,7 +3,6 @@ package com.looker.droidify.utility.common.cache
 import android.content.ContentProvider
 import android.content.ContentValues
 import android.content.Context
-import android.content.pm.PackageManager
 import android.database.Cursor
 import android.database.MatrixCursor
 import android.net.Uri
@@ -11,10 +10,9 @@ import android.os.Build
 import android.os.ParcelFileDescriptor
 import android.provider.OpenableColumns
 import android.system.Os
-import com.looker.droidify.utility.common.extension.getPackageInfoCompat
-import com.looker.droidify.utility.common.sdkAbove
+import com.looker.droidify.BuildConfig
 import java.io.File
-import java.util.UUID
+import java.util.*
 import kotlin.math.min
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days
@@ -64,9 +62,13 @@ object Cache {
         return File(ensureCacheDir(context, PARTIAL_DIR), cacheFileName)
     }
 
+    private val ReleaseFileName = Regex("[0-9a-fA-F]{64}\\.apk")
+
+    fun isReleaseFileName(name: String): Boolean = ReleaseFileName.matches(name)
+
     fun getReleaseFile(context: Context, cacheFileName: String): File {
         return File(ensureCacheDir(context, RELEASE_DIR), cacheFileName).apply {
-            sdkAbove(Build.VERSION_CODES.N) {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N) {
                 // Make readable for package installer
                 val cacheDir = context.cacheDir.parentFile!!.parentFile!!
                 generateSequence(this) { it.parentFile!! }.takeWhile { it != cacheDir }.forEach {
@@ -79,85 +81,43 @@ object Cache {
         }
     }
 
-    fun getReleaseUri(context: Context, cacheFileName: String): Uri {
-        val file = getReleaseFile(context, cacheFileName)
-        val packageInfo = context.packageManager.getPackageInfoCompat(
-            packageName = context.packageName,
-            signatureFlag = PackageManager.GET_PROVIDERS,
-        )
-        val authority =
-            packageInfo?.providers?.find { it.name == Provider::class.java.name }!!.authority
-        return Uri.Builder()
-            .scheme("content")
-            .authority(authority)
-            .encodedPath(file.path.drop(context.cacheDir.path.length))
-            .build()
-    }
-
     fun getTemporaryFile(context: Context): File {
         return File(ensureCacheDir(context, TEMP_DIR), UUID.randomUUID().toString())
     }
 
-    suspend fun cleanup(context: Context) = withContext(Dispatchers.IO) {
-        cleanup(
-            context,
-            Pair(IMAGES_DIR, 7.days),
-            Pair(INDEX_DIR, Duration.INFINITE),
-            Pair(PARTIAL_DIR, 1.days),
-            Pair(RELEASE_DIR, 1.days),
-            Pair(TEMP_DIR, 1.hours),
-        )
+    private val DirectoryExpiration = mapOf(
+        PARTIAL_DIR to 1.days,
+        RELEASE_DIR to 1.days,
+        TEMP_DIR to 1.hours,
+    )
+
+    suspend fun cleanup(
+        context: Context,
+        dirHours: Map<String, Duration> = DirectoryExpiration,
+    ) = withContext(Dispatchers.IO) {
+        for ((name, duration) in dirHours) {
+            val dir = File(context.cacheDir, name)
+            if (!dir.exists() || !dir.isDirectory) continue
+            dir.deleteOlderThan(duration)
+        }
     }
 
-    private fun cleanup(context: Context, vararg dirHours: Pair<String, Duration>) {
-        val knownNames = dirHours.asSequence().map { it.first }.toSet()
-        val files = context.cacheDir.listFiles().orEmpty()
-        files.asSequence().filter { it.name !in knownNames }.forEach {
-            if (it.isDirectory) {
-                cleanupDir(it, Duration.ZERO)
-                it.delete()
+    private fun File.deleteOlderThan(duration: Duration) {
+        val olderThan = System.currentTimeMillis() - duration.inWholeMilliseconds
+        listFiles()?.forEach { file ->
+            if (file.isDirectory) {
+                file.deleteOlderThan(duration)
+                file.delete()
             } else {
-                it.delete()
-            }
-        }
-        dirHours.forEach { (name, duration) ->
-            val file = File(context.cacheDir, name)
-            if (file.exists()) {
-                if (file.isDirectory) {
-                    cleanupDir(file, duration)
-                } else {
-                    file.delete()
-                }
-            }
-        }
-    }
-
-    private fun cleanupDir(dir: File, duration: Duration) {
-        dir.listFiles()?.forEach {
-            val older = duration <= Duration.ZERO || run {
-                val olderThan = System.currentTimeMillis() / 1000L - duration.inWholeSeconds
-                try {
-                    val stat = Os.lstat(it.path)
-                    stat.st_atime < olderThan
-                } catch (e: Exception) {
-                    false
-                }
-            }
-            if (older) {
-                if (it.isDirectory) {
-                    cleanupDir(it, duration)
-                    if (it.isDirectory) {
-                        it.delete()
-                    }
-                } else {
-                    it.delete()
-                }
+                val lastModified = file.lastModified()
+                if (lastModified != 0L && lastModified < olderThan) file.delete()
             }
         }
     }
 
     class Provider : ContentProvider() {
         companion object {
+            const val AUTHORITY = "${BuildConfig.APPLICATION_ID}.provider.cache"
             private val defaultColumns = arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE)
         }
 

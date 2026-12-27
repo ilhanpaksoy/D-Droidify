@@ -55,6 +55,7 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.sample
 import kotlinx.coroutines.launch
@@ -78,9 +79,6 @@ class SyncService : ConnectionService<SyncService.Binder>() {
         private const val ACTION_CANCEL = "${BuildConfig.APPLICATION_ID}.intent.action.CANCEL"
 
         val syncState = MutableSharedFlow<State>()
-
-        var autoUpdating = false
-        var autoUpdateStartedFor: List<String> = emptyList()
 
         fun forceSyncAll(context: Context) {
             Database.RepositoryAdapter.getAll().forEach {
@@ -184,11 +182,9 @@ class SyncService : ConnectionService<SyncService.Binder>() {
             sync(ids, request, settings)
         }
 
-        fun sync(repository: Repository) {
+        fun sync(repoId: Long) {
             val settings = runBlocking { settingsRepository.getInitial() }
-            if (repository.enabled) {
-                sync(listOf(repository.id), SyncRequest.FORCE, settings)
-            }
+            sync(listOf(repoId), SyncRequest.FORCE, settings)
         }
 
         suspend fun updateAllApps() = withContext(Dispatchers.IO) {
@@ -262,19 +258,21 @@ class SyncService : ConnectionService<SyncService.Binder>() {
             name = getString(stringRes.updates),
         )
 
-        downloadConnection.bind(this)
         lifecycleScope.launch {
             syncState
+                .filter { currentTask != null }
                 .sample(NOTIFICATION_UPDATE_SAMPLING.milliseconds)
                 .collectLatest {
                     publishForegroundState(false, it)
                 }
         }
+        downloadConnection.bind(this)
     }
 
     override fun onTimeout(startId: Int) {
         super.onTimeout(startId)
-        onDestroy()
+        cancelTasks { true }
+        cancelCurrentTask { true }
         stopSelf()
     }
 
@@ -425,72 +423,70 @@ class SyncService : ConnectionService<SyncService.Binder>() {
 
     private fun publishForegroundState(force: Boolean, state: State) {
         if (foregroundFailed) return
-        if (force || currentTask?.lastState != state) {
-            currentTask = currentTask?.copy(lastState = state)
-            if (started == Started.MANUAL) {
-                val promoted = startForegroundSafe(
-                    id = Constants.NOTIFICATION_ID_SYNCING,
-                    notification = stateNotificationBuilder.apply {
-                        setContentTitle(getString(stringRes.syncing_FORMAT, state.name))
-                        when (state) {
-                            is State.Connecting -> {
-                                setContentText(getString(stringRes.connecting))
-                                setProgress(0, 0, true)
-                            }
+        if (!force && currentTask?.lastState == state) return
+        currentTask = currentTask?.copy(lastState = state)
+        if (started != Started.MANUAL) return
+        val promoted = startForegroundSafe(
+            id = Constants.NOTIFICATION_ID_SYNCING,
+            notification = stateNotificationBuilder.apply {
+                setContentTitle(getString(stringRes.syncing_FORMAT, state.name))
+                when (state) {
+                    is State.Connecting -> {
+                        setContentText(getString(stringRes.connecting))
+                        setProgress(0, 0, true)
+                    }
 
-                            is State.Syncing -> {
-                                when (state.stage) {
-                                    RepositoryUpdater.Stage.DOWNLOAD -> {
-                                        if (state.total != null) {
-                                            setContentText("${state.read} / ${state.total}")
-                                            setProgress(
-                                                MAX_PROGRESS,
-                                                state.read percentBy state.total,
-                                                false,
-                                            )
-                                        } else {
-                                            setContentText(state.read.toString())
-                                            setProgress(0, 0, true)
-                                        }
-                                    }
-
-                                    RepositoryUpdater.Stage.PROCESS -> {
-                                        val progress = (state.read percentBy state.total)
-                                            .takeIf { it != -1 }
-                                        setContentText(
-                                            getString(
-                                                stringRes.processing_FORMAT,
-                                                "${progress ?: 0}%",
-                                            ),
-                                        )
-                                        setProgress(MAX_PROGRESS, progress ?: 0, progress == null)
-                                    }
-
-                                    RepositoryUpdater.Stage.MERGE -> {
-                                        val progress = (state.read percentBy state.total)
-                                        setContentText(
-                                            getString(
-                                                stringRes.merging_FORMAT,
-                                                "${state.read.value} / ${state.total?.value ?: state.read.value}",
-                                            ),
-                                        )
-                                        setProgress(MAX_PROGRESS, progress, false)
-                                    }
-
-                                    RepositoryUpdater.Stage.COMMIT -> {
-                                        setContentText(getString(stringRes.saving_details))
-                                        setProgress(0, 0, true)
-                                    }
+                    is State.Syncing -> {
+                        when (state.stage) {
+                            RepositoryUpdater.Stage.DOWNLOAD -> {
+                                if (state.total != null) {
+                                    setContentText("${state.read} / ${state.total}")
+                                    setProgress(
+                                        MAX_PROGRESS,
+                                        state.read percentBy state.total,
+                                        false,
+                                    )
+                                } else {
+                                    setContentText(state.read.toString())
+                                    setProgress(0, 0, true)
                                 }
                             }
 
-                            is State.Finish -> {}
+                            RepositoryUpdater.Stage.PROCESS -> {
+                                val progress = (state.read percentBy state.total)
+                                    .takeIf { it != -1 }
+                                setContentText(
+                                    getString(
+                                        stringRes.processing_FORMAT,
+                                        "${progress ?: 0}%",
+                                    ),
+                                )
+                                setProgress(MAX_PROGRESS, progress ?: 0, progress == null)
+                            }
+
+                            RepositoryUpdater.Stage.MERGE -> {
+                                val progress = (state.read percentBy state.total)
+                                setContentText(
+                                    getString(
+                                        stringRes.merging_FORMAT,
+                                        "${state.read.value} / ${state.total?.value ?: state.read.value}",
+                                    ),
+                                )
+                                setProgress(MAX_PROGRESS, progress, false)
+                            }
+
+                            RepositoryUpdater.Stage.COMMIT -> {
+                                setContentText(getString(stringRes.saving_details))
+                                setProgress(0, 0, true)
+                            }
                         }
-                    }.build(),
-                )
-                if (!promoted) handleForegroundDenied()
-            }
-        }
+                    }
+
+                    is State.Finish -> {}
+                }
+            }.build(),
+        )
+        if (!promoted) handleForegroundDenied()
     }
 
     private fun handleForegroundDenied() {
@@ -518,7 +514,10 @@ class SyncService : ConnectionService<SyncService.Binder>() {
         }
         val task = tasks.removeAt(0)
         val repository = Database.RepositoryAdapter.get(task.repositoryId)
-        if (repository == null || !repository.enabled) handleNextTask(isIndexModified, settings)
+        if (repository == null || !repository.enabled) {
+            handleNextTask(isIndexModified, settings)
+            return
+        }
         val lastStarted = started
         val newStarted = if (task.manual || lastStarted == Started.MANUAL) {
             Started.MANUAL
@@ -530,7 +529,7 @@ class SyncService : ConnectionService<SyncService.Binder>() {
             startServiceCompat()
             handleSetStarted()
         }
-        val initialState = State.Connecting(repository!!.name)
+        val initialState = State.Connecting(repository.name)
         publishForegroundState(true, initialState)
         lifecycleScope.launch {
             val downloadJob = downloadFile(
@@ -548,7 +547,7 @@ class SyncService : ConnectionService<SyncService.Binder>() {
         repository: Repository,
         isIndexModified: Boolean,
         settings: Settings,
-    ): CoroutinesJob = launch(Dispatchers.Default) {
+    ) = launch(Dispatchers.IO) {
         var isNewlyModified = isIndexModified
         try {
             val response = RepositoryUpdater.update(
@@ -602,11 +601,7 @@ class SyncService : ConnectionService<SyncService.Binder>() {
                         updatesAvailableNotification(this, updates),
                     )
                 }
-                if (settings.autoUpdate) {
-                    autoUpdating = true
-                    autoUpdateStartedFor = updates.map { it.packageName }
-                    updateAllAppsInternal(updates)
-                }
+                if (settings.autoUpdate) updateAllAppsInternal(updates)
             }
 
             syncState.emit(State.Finish)

@@ -7,6 +7,7 @@ import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.net.toUri
 import com.looker.droidify.BuildConfig
+import com.looker.droidify.InstallActivity
 import com.looker.droidify.MainActivity
 import com.looker.droidify.R.string.connection_error_DESC
 import com.looker.droidify.R.string.could_not_download_FORMAT
@@ -17,7 +18,6 @@ import com.looker.droidify.R.string.socket_error_DESC
 import com.looker.droidify.R.string.unknown_error_DESC
 import com.looker.droidify.data.model.toPackageName
 import com.looker.droidify.datastore.SettingsRepository
-import com.looker.droidify.datastore.get
 import com.looker.droidify.datastore.model.InstallerType
 import com.looker.droidify.installer.InstallManager
 import com.looker.droidify.installer.model.InstallItem
@@ -27,11 +27,14 @@ import com.looker.droidify.model.Repository
 import com.looker.droidify.network.DataSize
 import com.looker.droidify.network.Downloader
 import com.looker.droidify.network.NetworkResponse
+import com.looker.droidify.network.NetworkResponse.Error.ConnectionTimeout
+import com.looker.droidify.network.NetworkResponse.Error.Http
+import com.looker.droidify.network.NetworkResponse.Error.IO
+import com.looker.droidify.network.NetworkResponse.Error.SocketTimeout
+import com.looker.droidify.network.NetworkResponse.Error.Unknown
 import com.looker.droidify.network.header.authentication
 import com.looker.droidify.network.percentBy
-import com.looker.droidify.network.validation.ValidationResult
 import com.looker.droidify.utility.common.Constants
-import com.looker.droidify.utility.common.Constants.NOTIFICATION_CHANNEL_INSTALL
 import com.looker.droidify.utility.common.SdkCheck
 import com.looker.droidify.utility.common.cache.Cache
 import com.looker.droidify.utility.common.createNotificationChannel
@@ -47,13 +50,14 @@ import com.looker.droidify.utility.notifications.installNotification
 import dagger.hilt.android.AndroidEntryPoint
 import java.io.File
 import javax.inject.Inject
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.filter
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.sample
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -66,6 +70,7 @@ import com.looker.droidify.R.string as stringRes
 class DownloadService : ConnectionService<DownloadService.Binder>() {
     companion object {
         private const val ACTION_CANCEL = "${BuildConfig.APPLICATION_ID}.intent.action.CANCEL"
+        private const val NOTIFICATION_UPDATE_SAMPLING = 400L
     }
 
     @Inject
@@ -73,9 +78,6 @@ class DownloadService : ConnectionService<DownloadService.Binder>() {
 
     @Inject
     lateinit var downloader: Downloader
-
-    private val installerType
-        get() = settingsRepository.get { installerType }
 
     @Inject
     lateinit var installer: InstallManager
@@ -89,7 +91,11 @@ class DownloadService : ConnectionService<DownloadService.Binder>() {
 
         data class Error(val name: String) : State(name)
         data class Cancel(val name: String) : State(name)
-        data class Success(val name: String, val release: Release) : State(name)
+        data class Success(
+            val name: String,
+            val appName: String,
+            val release: Release,
+        ) : State(name)
     }
 
     data class DownloadState(
@@ -172,26 +178,39 @@ class DownloadService : ConnectionService<DownloadService.Binder>() {
             cancelTasks(packageName)
             cancelCurrentTask(packageName)
         }
+
+        fun consumeSuccess(packageName: String) {
+            _downloadState.update {
+                val current = it.currentItem
+                if (current is State.Success && current.packageName == packageName) {
+                    it.copy(currentItem = State.Idle)
+                } else {
+                    it
+                }
+            }
+        }
     }
 
     private val binder = Binder()
     override fun onBind(intent: Intent): Binder = binder
 
+    @OptIn(FlowPreview::class)
     override fun onCreate() {
         super.onCreate()
+
         createNotificationChannel(
             id = Constants.NOTIFICATION_CHANNEL_DOWNLOADING,
             name = getString(stringRes.downloading),
         )
         createNotificationChannel(
-            id = NOTIFICATION_CHANNEL_INSTALL,
+            id = Constants.NOTIFICATION_CHANNEL_INSTALL,
             name = getString(stringRes.install),
         )
 
         lifecycleScope.launch {
             _downloadState
                 .filter { currentTask != null }
-                .sample(400)
+                .sample(NOTIFICATION_UPDATE_SAMPLING.milliseconds)
                 .collectLatest {
                     publishForegroundState(false, it.currentItem)
                 }
@@ -200,7 +219,8 @@ class DownloadService : ConnectionService<DownloadService.Binder>() {
 
     override fun onTimeout(startId: Int) {
         super.onTimeout(startId)
-        onDestroy()
+        cancelTasks(null)
+        cancelCurrentTask(null)
         stopSelf()
     }
 
@@ -218,9 +238,7 @@ class DownloadService : ConnectionService<DownloadService.Binder>() {
             val promoted = startForegroundSafe(
                 id = Constants.NOTIFICATION_ID_DOWNLOADING,
                 notification = stateNotificationBuilder
-                    .setContentTitle(getString(stringRes.downloading_FORMAT, ""))
-                    .setContentText(getString(stringRes.connecting))
-                    .setProgress(1, 0, true)
+                    .setContentTitle(getString(stringRes.connecting))
                     .build(),
             )
             if (!promoted) {
@@ -253,7 +271,7 @@ class DownloadService : ConnectionService<DownloadService.Binder>() {
     private fun showErrorNotification(
         task: Task,
         titleRes: Int,
-        description: String?,
+        description: String,
     ) {
         val intent = Intent(this, MainActivity::class.java)
             .setAction(Intent.ACTION_VIEW)
@@ -277,12 +295,12 @@ class DownloadService : ConnectionService<DownloadService.Binder>() {
     }
 
     private fun showNotificationInstall(task: Task) {
-        val intent = Intent(this, MainActivity::class.java)
-            .setAction(MainActivity.ACTION_INSTALL)
-            .setData("package:${task.packageName}".toUri())
-            .putExtra(MainActivity.EXTRA_CACHE_FILE_NAME, task.release.cacheFileName)
-            .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
-            .toPendingIntent(this)
+        val intent = InstallActivity.installPendingIntent(
+            context = this,
+            packageName = task.packageName,
+            appName = task.name,
+            cacheFileName = task.release.cacheFileName,
+        )
         val notification = createInstallNotification(
             appName = task.name,
             state = InstallState.Pending,
@@ -297,9 +315,9 @@ class DownloadService : ConnectionService<DownloadService.Binder>() {
     }
 
     private suspend fun publishSuccess(task: Task) {
-        val currentInstaller = installerType.first()
+        val currentInstaller = settingsRepository.getInitial().installerType
         updateCurrentQueue { add("") }
-        updateCurrentState(State.Success(task.packageName, task.release))
+        updateCurrentState(State.Success(task.packageName, task.name, task.release))
         val autoInstallWithSessionInstaller =
             SdkCheck.canAutoInstall(task.release.targetSdkVersion) &&
                 currentInstaller == InstallerType.SESSION &&
@@ -313,6 +331,7 @@ class DownloadService : ConnectionService<DownloadService.Binder>() {
         ) {
             val installItem = InstallItem(
                 packageName = task.packageName.toPackageName(),
+                appName = task.name,
                 installFileName = task.release.cacheFileName,
             )
             installer install installItem
@@ -454,39 +473,43 @@ class DownloadService : ConnectionService<DownloadService.Binder>() {
 
             when (response) {
                 is NetworkResponse.Success -> {
-                    val releaseValidator = ReleaseFileValidator(
-                        context = this@DownloadService,
+                    val result = validatePackage(
+                        file = target,
+                        hash = task.release.hash,
+                        signature = task.release.signature,
                         packageName = task.packageName,
-                        release = task.release,
+                        versionCode = task.release.versionCode,
+                        permissions = task.release.permissions,
                     )
-                    val result = releaseValidator.validate(target)
                     if (result is ValidationResult.Invalid) {
                         target.delete()
                         updateCurrentState(State.Error(task.packageName))
-                        showErrorNotification(task, could_not_validate_FORMAT, result.message)
-                        return@launch
+                        showErrorNotification(
+                            task = task,
+                            titleRes = could_not_validate_FORMAT,
+                            description = getString(result.message),
+                        )
+                    } else {
+                        val releaseFile = Cache.getReleaseFile(
+                            this@DownloadService,
+                            task.release.cacheFileName,
+                        )
+                        target.renameTo(releaseFile)
+                        publishSuccess(task)
                     }
-                    val releaseFile = Cache.getReleaseFile(
-                        this@DownloadService,
-                        task.release.cacheFileName,
-                    )
-                    target.renameTo(releaseFile)
-                    publishSuccess(task)
                 }
 
                 is NetworkResponse.Error -> {
                     updateCurrentState(State.Error(task.packageName))
                     val description = when (response) {
-                        is NetworkResponse.Error.ConnectionTimeout -> getString(connection_error_DESC)
-
-                        is NetworkResponse.Error.Http -> {
+                        is ConnectionTimeout -> getString(connection_error_DESC)
+                        is IO -> getString(io_error_DESC)
+                        is SocketTimeout -> getString(socket_error_DESC)
+                        is Unknown -> getString(unknown_error_DESC)
+                        is Http -> {
                             target.delete()
                             getString(http_error_DESC, "HTTP ${response.statusCode}")
                         }
-
-                        is NetworkResponse.Error.IO -> getString(io_error_DESC)
-                        is NetworkResponse.Error.SocketTimeout -> getString(socket_error_DESC)
-                        is NetworkResponse.Error.Unknown -> getString(unknown_error_DESC)
                     }
                     showErrorNotification(task, could_not_download_FORMAT, description)
                 }

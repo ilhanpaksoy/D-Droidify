@@ -12,7 +12,6 @@ import android.view.MenuItem
 import android.view.View
 import androidx.appcompat.app.AlertDialog
 import androidx.core.net.toUri
-import androidx.core.os.bundleOf
 import androidx.fragment.app.DialogFragment
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.Lifecycle
@@ -58,6 +57,7 @@ import com.looker.droidify.utility.extension.startUpdate
 import com.looker.droidify.utility.getParcelableCompat
 import com.stfalcon.imageviewer.StfalconImageViewer
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
@@ -72,10 +72,10 @@ class AppDetailFragment() : ScreenFragment(), AppDetailAdapter.Callbacks {
     }
 
     constructor(packageName: String, repoAddress: String? = null) : this() {
-        arguments = bundleOf(
-            ARG_PACKAGE_NAME to packageName,
-            ARG_REPO_ADDRESS to repoAddress,
-        )
+        arguments = Bundle().apply {
+            putString(ARG_PACKAGE_NAME, packageName)
+            if (repoAddress != null) putString(ARG_REPO_ADDRESS, repoAddress)
+        }
     }
 
     private enum class Action(
@@ -112,10 +112,12 @@ class AppDetailFragment() : ScreenFragment(), AppDetailAdapter.Callbacks {
     private var detailAdapter: AppDetailAdapter? = null
     private var imageViewer: StfalconImageViewer.Builder<Product.Screenshot>? = null
 
+    private var installJob: Job? = null
+
     private val downloadConnection = Connection(
         serviceClass = DownloadService::class.java,
         onBind = { _, binder ->
-            lifecycleScope.launch {
+            viewLifecycleOwner.lifecycleScope.launch {
                 binder.downloadState.collect(::updateDownloadState)
             }
         },
@@ -340,10 +342,10 @@ class AppDetailFragment() : ScreenFragment(), AppDetailAdapter.Callbacks {
         isActionVisible: Boolean = (recyclerView?.layoutManager as LinearLayoutManager)
             .findFirstVisibleItemPosition() == 0,
     ) {
-        toolbar.title = if (isActionVisible) {
-            getString(stringRes.application)
-        } else {
+        toolbar.title = if (!isActionVisible) {
             products.firstOrNull()?.first?.name ?: getString(stringRes.application)
+        } else {
+            null
         }
         val (actions, primaryAction) = actions
         val displayActions = actions.updateAsMutable {
@@ -399,9 +401,11 @@ class AppDetailFragment() : ScreenFragment(), AppDetailAdapter.Callbacks {
         }
         if (state.currentItem is DownloadService.State.Success && isResumed) {
             viewModel.installPackage(
-                state.currentItem.packageName,
-                state.currentItem.release.cacheFileName,
+                packageName = state.currentItem.packageName,
+                appName = state.currentItem.appName,
+                fileName = state.currentItem.release.cacheFileName,
             )
+            downloadConnection.binder?.consumeSuccess(state.currentItem.packageName)
         }
     }
 
@@ -414,21 +418,24 @@ class AppDetailFragment() : ScreenFragment(), AppDetailAdapter.Callbacks {
                     MessageDialog(Message.InsufficientStorage).show(childFragmentManager)
                     return
                 }
-                val shizukuState = viewModel.shizukuState(requireContext())
-                if (shizukuState != null && shizukuState.check) {
-                    shizukuDialog(
-                        context = requireContext(),
-                        shizukuState = shizukuState,
-                        openShizuku = { launchShizuku(requireContext()) },
-                        switchInstaller = { viewModel.setDefaultInstaller() },
-                    ).show()
-                    return
+                installJob?.cancel()
+                installJob = viewLifecycleOwner.lifecycleScope.launch {
+                    val shizukuState = viewModel.shizukuState(requireContext())
+                    if (shizukuState != null && shizukuState.check) {
+                        shizukuDialog(
+                            context = requireContext(),
+                            shizukuState = shizukuState,
+                            openShizuku = { launchShizuku(requireContext()) },
+                            switchInstaller = { viewModel.setDefaultInstaller() },
+                        ).show()
+                    } else {
+                        downloadConnection.startUpdate(
+                            packageName = viewModel.packageName,
+                            installedItem = installed?.installedItem,
+                            products = products,
+                        )
+                    }
                 }
-                downloadConnection.startUpdate(
-                    packageName = viewModel.packageName,
-                    installedItem = installed?.installedItem,
-                    products = products,
-                )
             }
 
             AppDetailAdapter.Action.LAUNCH -> {

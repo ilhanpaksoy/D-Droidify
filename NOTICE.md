@@ -17,3 +17,5 @@ Modified on August 22–23, 2026 by İlhan Paksoy:
 - **API Handling:** Integrated `HiddenApiBypass`.
 - **Rebranding & Identity:** Updated package `applicationId` to `io.github.ilhan.droidify`, updated app name, visual accents, and broadcast receiver intents.
 - **Repository & Distribution:** Added self-update F-Droid repository configuration and updated build workflows.
+
+Synced with upstream Droid-ify v0.7.9 on December 27, 2026, including the upstream installer security fixes, while retaining D-Droidify branding, documentation, Dhizuku integration, and release configuration.

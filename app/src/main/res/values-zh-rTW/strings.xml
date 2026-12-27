@@ -14,6 +14,7 @@
     <string name="session_installer">Session 安裝程式</string>
     <string name="root_installer">Root 安裝程式</string>
     <string name="installed">已安裝</string>
+    <string name="installed_FORMAT">已安裝 %s</string>
     <string name="integrity_check_error_DESC">無法檢查完整性</string>
     <string name="invalid_address">位址無效</string>
     <string name="invalid_fingerprint_format">指紋格式無效</string>
@@ -169,10 +170,10 @@
     <string name="installer">安裝程式</string>
     <string name="cleanup_title">APK 清理時間間隔</string>
     <plurals name="hours">
-        <item quantity="other">小時</item>
+        <item quantity="other">%d 小時</item>
     </plurals>
     <plurals name="days">
-        <item quantity="other">天數</item>
+        <item quantity="other">%d 天數</item>
     </plurals>
     <string name="only_on_wifi_with_charging">僅在連到 Wi-Fi 且正在充電時</string>
     <string name="io_error_DESC">無法執行某些特定操作</string>
@@ -186,6 +187,7 @@
     <string name="auto_update">自動更新程式</string>
     <string name="auto_update_apps">自動安裝更新</string>
     <string name="installing">安裝</string>
+    <string name="installing_FORMAT">正在安裝 %s……</string>
     <string name="waiting_to_start_installation">安裝已排入佇列…</string>
     <string name="has_non_free_components">具有非自由元件</string>
     <string name="connection_error_DESC">無法連線至伺服器</string>
@@ -211,14 +213,12 @@
     <string name="has_tethered_network">依賴特定網路服務實例</string>
     <string name="require_background_access_DESC">需要停用電池最佳化才能正確執行背景同步</string>
     <string name="require_background_access">停用電池最佳化</string>
-    <string name="installation_failed">安裝失敗</string>
     <string name="installation_failed_DESC">安裝 %s 失敗</string>
-    <string name="uninstalled_application">已解除安裝</string>
     <string name="uninstalled_application_DESC">%s 已被解除安裝</string>
     <string name="ignore_signature">忽略簽名驗證</string>
     <string name="ignore_signature_summary">安裝應用程式時忽略簽名驗證</string>
     <string name="error_shizuku_service_unavailable">Shizuku/Sui 服務未運行</string>
-    <string name="error_shizuku_not_running_DESC">Shizuku/Sui 服務未運行。</string>
+    <string name="error_shizuku_not_running_DESC">Shizuku/Sui 服務未運行</string>
     <string name="error_shizuku_not_granted">缺少 Shizuku/Sui 權限</string>
     <string name="error_shizuku_not_granted_DESC">尚未授予 Shizuku/Sui 權限</string>
     <string name="error_shizuku_not_installed">未安裝 Shizuku/Sui</string>
@@ -239,7 +239,7 @@
     <string name="action_sync_repo">同步</string>
     <string name="action_enable_repo">啟用</string>
     <string name="repository_not_found_by_id">找不到儲存庫</string>
-    <string name="title_activity_main_compose">MainComposeActivity</string>
+    <string name="title_activity_main_compose">基於 Compose 的主要 Activity</string>
     <string name="rb_badge">可復現建置徽章</string>
     <string name="rb_info">如果一個建置是可復現的，這代表 apk 是從提供的原始碼建置的</string>
     <string name="total_downloads">總下載</string>
@@ -253,8 +253,6 @@
     <string name="requires_authentication">需要身份驗證？</string>
     <string name="force_sync_repositories">強制同步軟體庫</string>
     <string name="copy_error_details">複製錯誤詳細資訊</string>
-    <string name="delete_apk_on_install">安裝後刪除 APK</string>
-    <string name="delete_apk_on_install_summary">成功安裝後自動刪除 APK 檔案</string>
     <string name="copied_to_clipboard">已複製</string>
     <string name="custom_buttons">自訂按鈕</string>
     <string name="custom_buttons_description">在應用程式詳細資訊加入外部服務的快速連結</string>
@@ -285,4 +283,6 @@
     <string name="scan_qr_code">掃描 QR code</string>
     <string name="qr_camera_permission_required">需要相機權限才能掃描 QR codes</string>
     <string name="qr_scan_failed">QR code 掃描失敗</string>
+    <string name="delete_apk_on_install">安裝後刪除 APK</string>
+    <string name="delete_apk_on_install_summary">成功安裝後自動刪除 APK 檔案</string>
 </resources>

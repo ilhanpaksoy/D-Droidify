@@ -22,10 +22,10 @@ val keystoreProps = Properties().apply {
 // Formula: versionCode = major*10000 + minor*100 + patch*10 + suffix  (suffix 0 if no dash, <10)
 // Preserves existing 0.7.6 series: 0*10000+7*100+6*10+0=760, 0.7.6-5=765, 0.7.7=770, 1.0.0=10000, 1.0.0-2=10002.
 // Monotonic and no hard-coded base; works for future 1.x without bumping.
-// Tries: ENV (CI) -> exact tag on HEAD -> hardcoded fallback (0.7.7-1). Fallback only for local non-tag builds.
+// Tries: ENV (CI) -> exact tag on HEAD -> hardcoded fallback (0.7.9-1). Fallback only for local non-tag builds.
 val derivedVersion: Pair<String, Int> = run {
     fun parseVersion(raw: String): Pair<String, Int> {
-        val stripped = raw.removePrefix("v").trim().ifEmpty { "0.7.7-1" }
+        val stripped = raw.removePrefix("v").trim().ifEmpty { "0.7.9-1" }
         // Split fork suffix: "X.Y.Z-N" -> base "X.Y.Z", suffix N
         val dashIdx = stripped.lastIndexOf('-')
         val (basePart, suffixStr) = if (dashIdx != -1) {
@@ -59,7 +59,7 @@ val derivedVersion: Pair<String, Int> = run {
         val code = result.result.get().exitValue
         if (code == 0 && out.isNotEmpty()) out else null
     } catch (_: Exception) { null }
-    val raw = envTag ?: gitTagExact ?: "v0.7.7-1"
+    val raw = envTag ?: gitTagExact ?: "v0.7.9-1"
     parseVersion(raw)
 }
 val latestVersionName: String = derivedVersion.first
@@ -68,7 +68,9 @@ val latestVersionCode: Int = derivedVersion.second
 android {
     namespace = "com.looker.droidify"
     compileSdk {
-        version = release(37)
+        version = release(37) {
+            minorApiLevel = 1
+        }
     }
 
     defaultConfig {
@@ -115,13 +117,6 @@ android {
         debug {
             applicationIdSuffix = ".debug"
             versionNameSuffix = ".d"
-        }
-        all {
-            buildConfigField(
-                type = "String",
-                name = "VERSION_NAME",
-                value = "\"v$latestVersionName\"",
-            )
         }
     }
 
@@ -177,7 +172,6 @@ ksp {
 
 kotlin {
     compilerOptions {
-        freeCompilerArgs.addAll("-Xcontext-parameters")
         optIn.add("kotlin.RequiresOptIn")
     }
 }
@@ -212,6 +206,7 @@ dependencies {
 
     implementation(libs.jackson.core)
     implementation(libs.serialization)
+    implementation(libs.serialization.okio)
 
     implementation(libs.okhttp)
     implementation(libs.bundles.room)
