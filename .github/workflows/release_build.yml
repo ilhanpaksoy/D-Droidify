@@ -43,7 +43,6 @@ jobs:
 
       - name: Build Release APK
         env:
-          GITHUB_REF_NAME: ${{ github.event.inputs.tag || github.ref_name }}
           RELEASE_TAG: ${{ github.event.inputs.tag || github.ref_name }}
         run: ./gradlew assembleRelease
 

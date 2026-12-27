@@ -22,16 +22,24 @@ val keystoreProps = Properties().apply {
 // Formula: versionCode = major*10000 + minor*100 + patch*10 + suffix  (suffix 0 if no dash, <10)
 // Preserves existing 0.7.6 series: 0*10000+7*100+6*10+0=760, 0.7.6-5=765, 0.7.7=770, 1.0.0=10000, 1.0.0-2=10002.
 // Monotonic and no hard-coded base; works for future 1.x without bumping.
-// Tries: ENV (CI) -> exact tag on HEAD -> hardcoded fallback (0.7.9-1). Fallback only for local non-tag builds.
+// Tries: RELEASE_TAG env (CI) -> GITHUB_REF_NAME (only if version-like) -> exact tag on HEAD -> hardcoded fallback (0.7.9-1).
+// GITHUB_REF_NAME is reserved by GitHub Actions and holds the branch name on workflow_dispatch, so non-version values are ignored.
 val derivedVersion: Pair<String, Int> = run {
-    fun parseVersion(raw: String): Pair<String, Int> {
-        val stripped = raw.removePrefix("v").trim().ifEmpty { "0.7.9-1" }
+    fun parseVersion(raw: String?): Pair<String, Int>? {
+        val stripped = raw?.trim().orEmpty().removePrefix("v")
+        if (stripped.isEmpty()) return null
         // Split fork suffix: "X.Y.Z-N" -> base "X.Y.Z", suffix N
         val dashIdx = stripped.lastIndexOf('-')
         val (basePart, suffixStr) = if (dashIdx != -1) {
             val s = stripped.substring(dashIdx + 1)
             if (s.toIntOrNull() != null) stripped.substring(0, dashIdx) to s else stripped to ""
         } else stripped to ""
+        val parts = basePart.split(".")
+        if (parts.size != 3) return null
+        val major = parts[0].toIntOrNull() ?: return null
+        val minor = parts[1].toIntOrNull() ?: return null
+        val patch = parts[2].toIntOrNull() ?: return null
+        if (major < 0 || minor < 0 || patch < 0) return null
         val suffix = suffixStr.toIntOrNull() ?: 0
         // Require suffix <10 to avoid collision with patch*10 (documented)
         val suffixSafe = suffix.coerceIn(0, 9)
@@ -39,17 +47,11 @@ val derivedVersion: Pair<String, Int> = run {
             // Log via println for visibility during config
             println("WARNING: fork suffix $suffix >=10, clamped to 9 to keep versionCode monotonic; bump patch instead")
         }
-        val parts = basePart.split(".")
-        val major = parts.getOrNull(0)?.toIntOrNull() ?: 0
-        val minor = parts.getOrNull(1)?.toIntOrNull() ?: 0
-        val patch = parts.getOrNull(2)?.toIntOrNull() ?: 0
         val code = major * 10000 + minor * 100 + patch * 10 + suffixSafe
         // Guard overflow (max 2100000000)
-        require(code in 1..2100000000) { "versionCode $code out of range for $raw" }
+        if (code !in 1..2100000000) return null
         return stripped to code
     }
-    val envTag = System.getenv("GITHUB_REF_NAME")
-        ?: System.getenv("RELEASE_TAG")
     val gitTagExact = try {
         val result = providers.exec {
             commandLine("git", "describe", "--tags", "--exact-match", "HEAD")
@@ -59,8 +61,14 @@ val derivedVersion: Pair<String, Int> = run {
         val code = result.result.get().exitValue
         if (code == 0 && out.isNotEmpty()) out else null
     } catch (_: Exception) { null }
-    val raw = envTag ?: gitTagExact ?: "v0.7.9-1"
-    parseVersion(raw)
+    val candidates = listOfNotNull(
+        System.getenv("RELEASE_TAG"),
+        System.getenv("GITHUB_REF_NAME"),
+        gitTagExact,
+        "v0.7.9-1",
+    )
+    candidates.firstNotNullOfOrNull { parseVersion(it) }
+        ?: error("No valid version tag found in $candidates")
 }
 val latestVersionName: String = derivedVersion.first
 val latestVersionCode: Int = derivedVersion.second
